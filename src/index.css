@@ -1,0 +1,82 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Tipografía */
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Paleta base (extraída de Stitch: Portafolio Web Moderno) */
+  --color-surface: #fbf8fc;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f6f2f7;
+  --color-surface-container: #f0edf1;
+  --color-surface-container-high: #eae7eb;
+
+  --color-on-surface: #1b1b1e;
+  --color-on-surface-variant: #454654;
+
+  --color-outline: #757685;
+  --color-outline-variant: #c5c5d6;
+
+  --color-primary: #1e30b2;
+  --color-primary-container: #3b4cca;
+  --color-on-primary: #ffffff;
+  --color-primary-fixed: #dfe0ff;
+  --color-on-primary-fixed: #000b62;
+
+  --color-secondary: #555b8b;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    color-scheme: light;
+  }
+
+  html.dark {
+    background-color: #141418;
+    color: #f3f0f4;
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-surface text-on-surface font-sans antialiased selection:bg-primary-fixed selection:text-on-primary-fixed dark:bg-[#141418] dark:text-[#f3f0f4] dark:selection:bg-[#3b4cca]/40 dark:selection:text-white transition-colors duration-200;
+    margin: 0;
+    overflow-x: hidden;
+  }
+}
+
+@keyframes orbFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(20px, -16px, 0) scale(1.04);
+  }
+}
+
+@keyframes orbFloatReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-18px, 14px, 0) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-orb-slow {
+    animation: orbFloat 16s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .animate-orb-reverse {
+    animation: orbFloatReverse 20s ease-in-out infinite;
+    will-change: transform;
+  }
+}

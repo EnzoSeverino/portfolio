@@ -17,9 +17,13 @@ export interface SiteContent {
   a11y: {
     skipToContent: string;
     emailCopiedAnnouncement: string;
+    projectLinkCopiedAnnouncement: string;
   };
   nav: {
     ariaLabel: string;
+    mobileAriaLabel: string;
+    openMenuAria: string;
+    closeMenuAria: string;
     projects: string;
     about: string;
     contact: string;
@@ -72,6 +76,12 @@ export interface SiteContent {
       architectureTitle: string;
       learningsTitle: string;
       closeAria: string;
+      copyLink: string;
+      linkCopied: string;
+      copyLinkAria: string;
+      galleryAria: string;
+      prevSlideAria: string;
+      nextSlideAria: string;
     };
     empty: {
       titlePrefix: string;
@@ -118,9 +128,13 @@ export const CONTENT: Record<Language, SiteContent> = {
     a11y: {
       skipToContent: 'Saltar al contenido principal',
       emailCopiedAnnouncement: 'Correo severinoenzo0@gmail.com copiado al portapapeles',
+      projectLinkCopiedAnnouncement: 'Enlace del proyecto copiado al portapapeles',
     },
     nav: {
       ariaLabel: 'Navegación principal',
+      mobileAriaLabel: 'Navegación móvil',
+      openMenuAria: 'Abrir menú de navegación',
+      closeMenuAria: 'Cerrar menú de navegación',
       projects: 'Proyectos',
       about: 'Sobre mí',
       contact: 'Contacto',
@@ -191,6 +205,12 @@ export const CONTENT: Record<Language, SiteContent> = {
         architectureTitle: 'Arquitectura técnica',
         learningsTitle: 'Aprendizajes clave',
         closeAria: 'Cerrar detalle',
+        copyLink: 'Copiar link',
+        linkCopied: 'Link copiado',
+        copyLinkAria: 'Copiar enlace directo a este proyecto',
+        galleryAria: 'Galería de capturas del proyecto',
+        prevSlideAria: 'Captura anterior',
+        nextSlideAria: 'Siguiente captura',
       },
       empty: {
         titlePrefix: 'Próximamente en',
@@ -273,9 +293,13 @@ export const CONTENT: Record<Language, SiteContent> = {
     a11y: {
       skipToContent: 'Skip to main content',
       emailCopiedAnnouncement: 'Email severinoenzo0@gmail.com copied to clipboard',
+      projectLinkCopiedAnnouncement: 'Project link copied to clipboard',
     },
     nav: {
       ariaLabel: 'Primary navigation',
+      mobileAriaLabel: 'Mobile navigation',
+      openMenuAria: 'Open navigation menu',
+      closeMenuAria: 'Close navigation menu',
       projects: 'Projects',
       about: 'About',
       contact: 'Contact',
@@ -346,6 +370,12 @@ export const CONTENT: Record<Language, SiteContent> = {
         architectureTitle: 'Technical architecture',
         learningsTitle: 'Key learnings',
         closeAria: 'Close details',
+        copyLink: 'Copy link',
+        linkCopied: 'Link copied',
+        copyLinkAria: 'Copy direct link to this project',
+        galleryAria: 'Project screenshot gallery',
+        prevSlideAria: 'Previous screenshot',
+        nextSlideAria: 'Next screenshot',
       },
       empty: {
         titlePrefix: 'Coming soon in',

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
 import { FolderOpen } from 'lucide-react';
 import { usePreferences } from '../context/PreferencesContext';
 import { CONTENT } from '../data/content';
@@ -9,15 +9,54 @@ import {
   type Project,
   type ProjectFilter,
 } from '../data/projects';
+import {
+  buildHistoryUrlWithProject,
+  getProjectIdFromSearch,
+} from '../utils/projectUrl';
 import { EDITORIAL_EASE, Reveal } from './MotionPrimitives';
 import { ProjectCard } from './ProjectCard';
 import { ProjectModal } from './ProjectModal';
+
+function findProjectById(projectId: string | null): Project | null {
+  if (!projectId) return null;
+  return PROJECTS.find((project) => project.id === projectId) ?? null;
+}
 
 export function ProjectsSection() {
   const { lang } = usePreferences();
   const t = CONTENT[lang].projects;
   const [activeFilter, setActiveFilter] = useState<ProjectFilter>('Todos');
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return findProjectById(getProjectIdFromSearch(window.location.search));
+  });
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setSelectedProject(findProjectById(getProjectIdFromSearch(window.location.search)));
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const handleSelectProject = useCallback((project: Project) => {
+    setSelectedProject(project);
+    if (getProjectIdFromSearch(window.location.search) !== project.id) {
+      window.history.pushState(
+        { projectId: project.id },
+        '',
+        buildHistoryUrlWithProject(project.id),
+      );
+    }
+  }, []);
+
+  const handleCloseModal = useCallback(() => {
+    setSelectedProject(null);
+    if (getProjectIdFromSearch(window.location.search) !== null) {
+      window.history.pushState(null, '', buildHistoryUrlWithProject(null));
+    }
+  }, []);
 
   const filteredProjects =
     activeFilter === 'Todos'
@@ -71,7 +110,7 @@ export function ProjectsSection() {
       {/* Layout Featured horizontal cuando hay 1 solo proyecto; Grilla 2x2 cuando hay 2+ */}
       <Reveal delay={0.08}>
         <AnimatePresence mode="wait">
-          <motion.div
+          <m.div
             key={activeFilter}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -89,7 +128,7 @@ export function ProjectsSection() {
                     key={project.id}
                     project={project}
                     variant={isSingleResult ? 'featured' : 'grid'}
-                    onSelect={setSelectedProject}
+                    onSelect={handleSelectProject}
                   />
                 ))}
               </div>
@@ -113,13 +152,13 @@ export function ProjectsSection() {
                 </button>
               </div>
             )}
-          </motion.div>
+          </m.div>
         </AnimatePresence>
       </Reveal>
 
       <ProjectModal
         project={selectedProject}
-        onClose={() => setSelectedProject(null)}
+        onClose={handleCloseModal}
       />
     </section>
   );

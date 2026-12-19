@@ -17,6 +17,15 @@ export function resolveText(text: LocalizedText, lang: Language): string {
   return typeof text === 'string' ? text : text[lang];
 }
 
+export interface ProjectMediaItem {
+  src: string;
+  alt: LocalizedText;
+  caption: LocalizedText;
+  label: LocalizedText;
+}
+
+export type ProjectArchitectureDiagramId = 'spendwise';
+
 export interface Project {
   id: string;
   title: string;
@@ -29,6 +38,8 @@ export interface Project {
   stack: string[];
   image?: string;
   imageAlt?: LocalizedText;
+  gallery?: ProjectMediaItem[];
+  architectureDiagram?: ProjectArchitectureDiagramId;
   repoUrl?: string;
   liveUrl?: string;
   featured: boolean;
@@ -59,11 +70,38 @@ export const PROJECTS: Project[] = [
       en: 'I built a full-stack platform with FastAPI, PostgreSQL, and React + TypeScript that centralizes accounts, categories, recurring transactions, installments, and savings goals. It includes an analytics dashboard with KPIs and interactive charts, automated 80% and 100% budget alerts, JWT + Google OAuth authentication, and one-click access to a preloaded demo account.',
     },
     stack: ['FastAPI', 'PostgreSQL', 'React', 'TypeScript', 'Google OAuth'],
-    image: '/images/spendwise-dashboard.png',
+    image: '/images/spendwise-dashboard.webp',
     imageAlt: {
       es: 'Dashboard de SpendWise mostrando balance total, KPIs mensuales, evolución de ingresos y gastos, distribución por categoría y alertas de presupuesto',
       en: 'SpendWise dashboard showing total balance, monthly KPIs, income and expense trends, category breakdown, and budget alerts',
     },
+    gallery: [
+      {
+        src: '/images/spendwise-dashboard.webp',
+        label: { es: 'Dashboard', en: 'Dashboard' },
+        caption: {
+          es: 'Balance total, KPIs mensuales, evolución de ingresos/gastos y alertas de presupuesto.',
+          en: 'Total balance, monthly KPIs, income/expense trends, and budget alerts.',
+        },
+        alt: {
+          es: 'Dashboard de SpendWise mostrando balance total, KPIs mensuales, evolución de ingresos y gastos, distribución por categoría y alertas de presupuesto',
+          en: 'SpendWise dashboard showing total balance, monthly KPIs, income and expense trends, category breakdown, and budget alerts',
+        },
+      },
+      {
+        src: '/images/spendwise-transactions.webp',
+        label: { es: 'Transacciones', en: 'Transactions' },
+        caption: {
+          es: 'Historial completo de movimientos con filtros por tipo, categoría, cuenta y mes.',
+          en: 'Complete transaction history with filters by type, category, account, and month.',
+        },
+        alt: {
+          es: 'Vista de transacciones de SpendWise con tarjetas de cuentas, barra de búsqueda, filtros avanzados y tabla paginada de movimientos',
+          en: 'SpendWise transactions view with account summary cards, search bar, advanced filters, and paginated ledger table',
+        },
+      },
+    ],
+    architectureDiagram: 'spendwise',
     repoUrl: 'https://github.com/EnzoSeverino/spendwise',
     liveUrl: 'https://spendwise-alpha-orcin.vercel.app',
     featured: true,

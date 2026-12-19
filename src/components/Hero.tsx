@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { ArrowDown, ArrowUpRight, Bot, Code2, Database, Terminal } from 'lucide-react';
 import { usePreferences } from '../context/PreferencesContext';
 import { CONTENT, PROFILE_LINKS } from '../data/content';
@@ -34,7 +34,7 @@ export function Hero() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Columna izquierda: propuesta de valor */}
           <div className="lg:col-span-7">
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0, ease: EDITORIAL_EASE }}
@@ -44,27 +44,27 @@ export function Hero() {
               <span className="font-mono text-[11px] font-medium tracking-[0.04em] text-on-surface-variant dark:text-[#c2c2d1] leading-snug">
                 {t.badge}
               </span>
-            </motion.div>
+            </m.div>
 
-            <motion.h1
+            <m.h1
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.48, delay: 0.06, ease: EDITORIAL_EASE }}
               className="font-display text-[34px] leading-[1.15] sm:text-[46px] lg:text-[54px] lg:leading-[1.1] font-bold tracking-[-0.025em] text-on-surface dark:text-[#f3f0f4] mb-5 sm:mb-6"
             >
               {t.title}
-            </motion.h1>
+            </m.h1>
 
-            <motion.p
+            <m.p
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.48, delay: 0.12, ease: EDITORIAL_EASE }}
               className="text-base sm:text-lg leading-7 text-on-surface-variant dark:text-[#c2c2d1] max-w-2xl mb-8 sm:mb-10"
             >
               {t.subtitle}
-            </motion.p>
+            </m.p>
 
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.48, delay: 0.18, ease: EDITORIAL_EASE }}
@@ -86,11 +86,11 @@ export function Hero() {
                 <span>{t.ctaGithub}</span>
                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
               </a>
-            </motion.div>
+            </m.div>
           </div>
 
           {/* Columna derecha: tarjeta resumen ("Ficha rápida") */}
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.52, delay: 0.14, ease: EDITORIAL_EASE }}
@@ -141,7 +141,7 @@ export function Hero() {
                 </span>
               </div>
             </aside>
-          </motion.div>
+          </m.div>
         </div>
       </div>
     </section>

@@ -1,10 +1,23 @@
-import { useEffect, useRef } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle2, Cpu, ExternalLink, Lightbulb, Target, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
+import {
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Cpu,
+  ExternalLink,
+  Lightbulb,
+  Link2,
+  Target,
+  X,
+} from 'lucide-react';
 import { usePreferences } from '../context/PreferencesContext';
 import { CONTENT } from '../data/content';
-import { resolveText, type Project } from '../data/projects';
+import { resolveText, type Project, type ProjectMediaItem } from '../data/projects';
+import { buildShareableProjectUrl } from '../utils/projectUrl';
 import { EDITORIAL_EASE } from './MotionPrimitives';
+import { SpendWiseArchitectureDiagram } from './SpendWiseArchitectureDiagram';
 
 interface ProjectModalProps {
   project: Project | null;
@@ -22,12 +35,77 @@ function GitHubIcon({ className }: { className?: string }) {
   );
 }
 
+function getMediaItems(project: Project | null): ProjectMediaItem[] {
+  if (!project) return [];
+  if (project.gallery && project.gallery.length > 0) return project.gallery;
+  if (!project.image) return [];
+  return [
+    {
+      src: project.image,
+      alt: project.imageAlt ?? `Screenshot of ${project.title}`,
+      caption: project.subtitle,
+      label: project.title,
+    },
+  ];
+}
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
 export function ProjectModal({ project, onClose }: ProjectModalProps) {
   const { lang } = usePreferences();
   const t = CONTENT[lang].projects;
+  const a11y = CONTENT[lang].a11y;
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const copyTimeoutRef = useRef<number | null>(null);
+
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const mediaItems = useMemo(() => getMediaItems(project), [project]);
+  const hasGallery = mediaItems.length > 1;
+  const safeSlideIndex = activeSlide < mediaItems.length ? activeSlide : 0;
+  const activeMedia = mediaItems[safeSlideIndex] ?? null;
+
+  const projectId = project?.id ?? null;
+
+  useEffect(() => {
+    setActiveSlide(0);
+    setCopiedLink(false);
+    if (copyTimeoutRef.current !== null) {
+      window.clearTimeout(copyTimeoutRef.current);
+      copyTimeoutRef.current = null;
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!project) return;
@@ -42,6 +120,18 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
+        return;
+      }
+
+      if (hasGallery && event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setActiveSlide((prev) => (prev - 1 + mediaItems.length) % mediaItems.length);
+        return;
+      }
+
+      if (hasGallery && event.key === 'ArrowRight') {
+        event.preventDefault();
+        setActiveSlide((prev) => (prev + 1) % mediaItems.length);
         return;
       }
 
@@ -78,12 +168,35 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
       previousFocusRef.current?.focus({ preventScroll: true });
       previousFocusRef.current = null;
     };
-  }, [project, onClose]);
+  }, [project, onClose, hasGallery, mediaItems.length]);
+
+  const handleCopyLink = async () => {
+    if (!project) return;
+    const ok = await copyTextToClipboard(buildShareableProjectUrl(project.id));
+    if (!ok) return;
+
+    setCopiedLink(true);
+    if (copyTimeoutRef.current !== null) {
+      window.clearTimeout(copyTimeoutRef.current);
+    }
+    copyTimeoutRef.current = window.setTimeout(() => {
+      setCopiedLink(false);
+      copyTimeoutRef.current = null;
+    }, 2000);
+  };
+
+  const handlePrevSlide = () => {
+    setActiveSlide((prev) => (prev - 1 + mediaItems.length) % mediaItems.length);
+  };
+
+  const handleNextSlide = () => {
+    setActiveSlide((prev) => (prev + 1) % mediaItems.length);
+  };
 
   return (
     <AnimatePresence>
       {project && (
-        <motion.div
+        <m.div
           key="project-modal-backdrop"
           data-lenis-prevent
           initial={{ opacity: 0 }}
@@ -93,7 +206,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-on-surface/45 dark:bg-black/65 backdrop-blur-xs"
           onClick={onClose}
         >
-          <motion.div
+          <m.div
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
@@ -107,7 +220,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             onClick={(event) => event.stopPropagation()}
           >
             {/* Header fijo */}
-            <div className="px-5 sm:px-7 py-4 sm:py-5 border-b border-outline-variant/30 dark:border-white/10 flex items-start justify-between gap-4 shrink-0">
+            <div className="px-5 sm:px-7 py-4 sm:py-5 border-b border-outline-variant/30 dark:border-white/10 flex items-start justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
                   <span className="font-mono text-[11px] font-medium text-primary dark:text-[#bcc2ff] bg-primary-fixed/65 dark:bg-[#3b4cca]/25 px-2.5 py-0.5 rounded-full">
@@ -128,30 +241,138 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 </p>
               </div>
 
-              <button
-                ref={closeButtonRef}
-                type="button"
-                onClick={onClose}
-                aria-label={t.modal.closeAria}
-                className="w-9 h-9 rounded-full bg-surface-container-low dark:bg-white/[0.06] hover:bg-surface-container dark:hover:bg-white/10 text-on-surface-variant dark:text-[#c2c2d1] hover:text-on-surface dark:hover:text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:focus-visible:outline-[#bcc2ff]"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  aria-label={t.modal.copyLinkAria}
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-surface-container-low dark:bg-white/[0.06] hover:bg-surface-container dark:hover:bg-white/10 text-on-surface-variant dark:text-[#c2c2d1] hover:text-on-surface dark:hover:text-white border border-outline-variant/40 dark:border-white/10 font-mono text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:focus-visible:outline-[#bcc2ff]"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check
+                        className="w-3.5 h-3.5 text-primary dark:text-[#bcc2ff]"
+                        aria-hidden="true"
+                      />
+                      <span className="hidden sm:inline text-primary dark:text-[#bcc2ff]">
+                        {t.modal.linkCopied}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">{t.modal.copyLink}</span>
+                    </>
+                  )}
+                </button>
+
+                <span className="sr-only" aria-live="polite">
+                  {copiedLink ? a11y.projectLinkCopiedAnnouncement : ''}
+                </span>
+
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  onClick={onClose}
+                  aria-label={t.modal.closeAria}
+                  className="w-9 h-9 rounded-full bg-surface-container-low dark:bg-white/[0.06] hover:bg-surface-container dark:hover:bg-white/10 text-on-surface-variant dark:text-[#c2c2d1] hover:text-on-surface dark:hover:text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:focus-visible:outline-[#bcc2ff]"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             {/* Contenido scrolleable */}
             <div data-lenis-prevent className="overflow-y-auto p-5 sm:p-7 space-y-6">
-              {project.image && (
-                <div className="bg-surface-container-low dark:bg-white/[0.04] border border-outline-variant/35 dark:border-white/10 rounded-xl p-2 sm:p-3">
-                  <img
-                    src={project.image}
-                    alt={
-                      project.imageAlt
-                        ? resolveText(project.imageAlt, lang)
-                        : `Screenshot of ${project.title}`
-                    }
-                    className="w-full h-auto rounded-lg border border-outline-variant/25 dark:border-white/10"
-                  />
+              {activeMedia && (
+                <div
+                  role={hasGallery ? 'region' : undefined}
+                  aria-label={hasGallery ? t.modal.galleryAria : undefined}
+                  className="bg-surface-container-low dark:bg-white/[0.04] border border-outline-variant/35 dark:border-white/10 rounded-xl p-2 sm:p-3 space-y-3"
+                >
+                  <div className="relative overflow-hidden rounded-lg border border-outline-variant/25 dark:border-white/10 bg-surface-container-lowest dark:bg-[#141418] aspect-[16/11] sm:aspect-[16/10]">
+                    <AnimatePresence mode="wait">
+                      <m.img
+                        key={activeMedia.src}
+                        src={activeMedia.src}
+                        alt={resolveText(activeMedia.alt, lang)}
+                        decoding="async"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.18, ease: 'easeOut' }}
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </AnimatePresence>
+                  </div>
+
+                  {hasGallery && (
+                    <div className="space-y-3 px-0.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs sm:text-[13px] text-on-surface-variant dark:text-[#c2c2d1] leading-snug min-w-0 flex-1">
+                          {resolveText(activeMedia.caption, lang)}
+                        </p>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="font-mono text-[11px] text-on-surface-variant dark:text-[#c2c2d1] mr-1">
+                            {safeSlideIndex + 1} / {mediaItems.length}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handlePrevSlide}
+                            aria-label={t.modal.prevSlideAria}
+                            className="w-8 h-8 rounded-full bg-surface-container-lowest dark:bg-[#1e1e24] border border-outline-variant/45 dark:border-white/10 text-on-surface-variant dark:text-[#c2c2d1] hover:text-on-surface dark:hover:text-white hover:border-primary/40 dark:hover:border-[#bcc2ff]/40 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:focus-visible:outline-[#bcc2ff]"
+                          >
+                            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleNextSlide}
+                            aria-label={t.modal.nextSlideAria}
+                            className="w-8 h-8 rounded-full bg-surface-container-lowest dark:bg-[#1e1e24] border border-outline-variant/45 dark:border-white/10 text-on-surface-variant dark:text-[#c2c2d1] hover:text-on-surface dark:hover:text-white hover:border-primary/40 dark:hover:border-[#bcc2ff]/40 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:focus-visible:outline-[#bcc2ff]"
+                          >
+                            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+                        {mediaItems.map((item, index) => {
+                          const isActive = index === safeSlideIndex;
+                          const label = resolveText(item.label, lang);
+                          return (
+                            <button
+                              key={item.src}
+                              type="button"
+                              onClick={() => setActiveSlide(index)}
+                              aria-current={isActive ? 'true' : undefined}
+                              className={`flex items-center gap-2 pr-3 p-1 rounded-lg border transition-all cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:focus-visible:outline-[#bcc2ff] ${
+                                isActive
+                                  ? 'bg-surface-container-lowest dark:bg-[#1e1e24] border-primary/50 dark:border-[#bcc2ff]/50 ring-2 ring-primary/25 dark:ring-[#bcc2ff]/30'
+                                  : 'bg-surface-container-lowest/70 dark:bg-white/[0.03] border-outline-variant/35 dark:border-white/10 hover:border-outline-variant dark:hover:border-white/25 opacity-80 hover:opacity-100'
+                              }`}
+                            >
+                              <img
+                                src={item.src}
+                                alt=""
+                                decoding="async"
+                                className="w-12 h-8 object-cover object-top rounded border border-outline-variant/25 dark:border-white/10 shrink-0"
+                              />
+                              <span
+                                className={`font-mono text-[11px] font-medium whitespace-nowrap ${
+                                  isActive
+                                    ? 'text-primary dark:text-[#bcc2ff]'
+                                    : 'text-on-surface-variant dark:text-[#c2c2d1]'
+                                }`}
+                              >
+                                {label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -211,7 +432,8 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
               </div>
 
               {/* Arquitectura */}
-              {project.architecture && project.architecture.length > 0 && (
+              {((project.architecture && project.architecture.length > 0) ||
+                project.architectureDiagram) && (
                 <div className="border-t border-outline-variant/30 dark:border-white/10 pt-5">
                   <div className="flex items-center gap-2 mb-3">
                     <Cpu className="w-4 h-4 text-primary dark:text-[#bcc2ff]" aria-hidden="true" />
@@ -219,17 +441,24 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                       {t.modal.architectureTitle}
                     </h3>
                   </div>
-                  <ul className="space-y-2.5">
-                    {project.architecture.map((point, index) => (
-                      <li
-                        key={index}
-                        className="flex items-start gap-2.5 text-sm leading-relaxed text-on-surface-variant dark:text-[#c2c2d1]"
-                      >
-                        <span className="mt-2 w-1.5 h-1.5 rounded-full bg-primary-container dark:bg-[#bcc2ff] shrink-0" />
-                        <span>{resolveText(point, lang)}</span>
-                      </li>
-                    ))}
-                  </ul>
+
+                  {project.architectureDiagram === 'spendwise' && (
+                    <SpendWiseArchitectureDiagram />
+                  )}
+
+                  {project.architecture && project.architecture.length > 0 && (
+                    <ul className="space-y-2.5">
+                      {project.architecture.map((point, index) => (
+                        <li
+                          key={index}
+                          className="flex items-start gap-2.5 text-sm leading-relaxed text-on-surface-variant dark:text-[#c2c2d1]"
+                        >
+                          <span className="mt-2 w-1.5 h-1.5 rounded-full bg-primary-container dark:bg-[#bcc2ff] shrink-0" />
+                          <span>{resolveText(point, lang)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
 
@@ -295,8 +524,8 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 {t.actions.close}
               </button>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

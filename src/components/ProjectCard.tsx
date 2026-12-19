@@ -41,6 +41,7 @@ export function ProjectCard({ project, onSelect, variant = 'grid' }: ProjectCard
         <img
           src={project.image}
           alt={imageAlt}
+          decoding="async"
           className="w-full h-full object-cover object-top rounded-md border border-outline-variant/25 dark:border-white/10 transition-transform duration-300 ease-out group-hover:scale-[1.02]"
         />
       ) : (

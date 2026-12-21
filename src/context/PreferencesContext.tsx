@@ -13,7 +13,7 @@ interface PreferencesContextValue {
 const LANG_STORAGE_KEY = 'portfolio-lang';
 const THEME_STORAGE_KEY = 'portfolio-theme';
 
-const PAGE_TITLES: Record<Language, string> = {
+export const PAGE_TITLES: Record<Language, string> = {
   es: 'Enzo Severino — Full-Stack, Datos & Automatización con IA',
   en: 'Enzo Severino — Full-Stack, Data & AI Automation',
 };
@@ -54,7 +54,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       // Ignore storage restrictions
     }
     document.documentElement.lang = lang;
-    document.title = PAGE_TITLES[lang];
 
     const metaDescription = document.querySelector('meta[name="description"]');
     if (metaDescription) {

@@ -7,6 +7,7 @@ interface ProjectCardProps {
   project: Project;
   onSelect: (project: Project) => void;
   variant?: 'grid' | 'featured';
+  priority?: boolean;
 }
 
 function GitHubIcon({ className }: { className?: string }) {
@@ -17,7 +18,12 @@ function GitHubIcon({ className }: { className?: string }) {
   );
 }
 
-export function ProjectCard({ project, onSelect, variant = 'grid' }: ProjectCardProps) {
+export function ProjectCard({
+  project,
+  onSelect,
+  variant = 'grid',
+  priority = false,
+}: ProjectCardProps) {
   const { lang } = usePreferences();
   const t = CONTENT[lang].projects;
   const visibleStack = project.stack.slice(0, 5);
@@ -27,6 +33,16 @@ export function ProjectCard({ project, onSelect, variant = 'grid' }: ProjectCard
     ? resolveText(project.imageAlt, lang)
     : `Screenshot of ${project.title}`;
   const isFeatured = variant === 'featured';
+  const badgeText = project.badge ? resolveText(project.badge, lang) : null;
+
+  const categoryPills = project.categories.map((category) => (
+    <span
+      key={category}
+      className="font-mono text-[11px] font-medium text-primary dark:text-[#bcc2ff] bg-primary-fixed/60 dark:bg-[#3b4cca]/25 px-3 py-1 rounded-full"
+    >
+      {t.filters[category]}
+    </span>
+  ));
 
   const previewNode = (
     <button
@@ -42,6 +58,8 @@ export function ProjectCard({ project, onSelect, variant = 'grid' }: ProjectCard
           src={project.image}
           alt={imageAlt}
           decoding="async"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
           className="w-full h-full object-cover object-top rounded-md border border-outline-variant/25 dark:border-white/10 transition-transform duration-300 ease-out group-hover:scale-[1.02]"
         />
       ) : (
@@ -104,13 +122,11 @@ export function ProjectCard({ project, onSelect, variant = 'grid' }: ProjectCard
         <div className="lg:col-span-5 flex flex-col h-full justify-center">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[11px] font-medium text-primary dark:text-[#bcc2ff] bg-primary-fixed/60 dark:bg-[#3b4cca]/25 px-3 py-1 rounded-full">
-                {project.category}
-              </span>
-              {project.featured && (
+              {categoryPills}
+              {(badgeText || project.featured) && (
                 <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-secondary dark:text-[#c2c2d1] bg-surface-container-low dark:bg-white/[0.06] border border-outline-variant/35 dark:border-white/10 px-2.5 py-1 rounded-full">
                   <Sparkles className="w-3 h-3 text-primary dark:text-[#bcc2ff]" aria-hidden="true" />
-                  {t.featuredBadge}
+                  {badgeText ?? t.featuredBadge}
                 </span>
               )}
             </div>
@@ -154,9 +170,7 @@ export function ProjectCard({ project, onSelect, variant = 'grid' }: ProjectCard
       {previewNode}
 
       <div className="flex items-center justify-between gap-2 mb-3">
-        <span className="font-mono text-[11px] font-medium text-primary dark:text-[#bcc2ff] bg-primary-fixed/60 dark:bg-[#3b4cca]/25 px-3 py-1 rounded-full">
-          {project.category}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">{categoryPills}</div>
         <span className="font-mono text-[12px] font-medium text-on-surface-variant dark:text-[#c2c2d1]">
           {project.year}
         </span>

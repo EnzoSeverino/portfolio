@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import {
   Check,
@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Lightbulb,
   Link2,
+  Maximize2,
   Target,
   X,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { resolveText, type Project, type ProjectMediaItem } from '../data/projec
 import { buildShareableProjectUrl } from '../utils/projectUrl';
 import { EDITORIAL_EASE } from './MotionPrimitives';
 import { SpendWiseArchitectureDiagram } from './SpendWiseArchitectureDiagram';
+import { TfiArchitectureDiagram } from './TfiArchitectureDiagram';
 
 interface ProjectModalProps {
   project: Project | null;
@@ -79,9 +81,13 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const copyTimeoutRef = useRef<number | null>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  const lightboxCloseRef = useRef<HTMLButtonElement>(null);
+  const zoomButtonRef = useRef<HTMLButtonElement>(null);
 
   const [activeSlide, setActiveSlide] = useState(0);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [isZoomOpen, setIsZoomOpen] = useState(false);
 
   const mediaItems = useMemo(() => getMediaItems(project), [project]);
   const hasGallery = mediaItems.length > 1;
@@ -93,6 +99,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
   useEffect(() => {
     setActiveSlide(0);
     setCopiedLink(false);
+    setIsZoomOpen(false);
     if (copyTimeoutRef.current !== null) {
       window.clearTimeout(copyTimeoutRef.current);
       copyTimeoutRef.current = null;
@@ -117,8 +124,42 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
       closeButtonRef.current?.focus({ preventScroll: true });
     }, 20);
 
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = previousOverflow;
+      previousFocusRef.current?.focus({ preventScroll: true });
+      previousFocusRef.current = null;
+    };
+  }, [project]);
+
+  useEffect(() => {
+    if (!isZoomOpen) return;
+    const timer = window.setTimeout(() => {
+      lightboxCloseRef.current?.focus({ preventScroll: true });
+    }, 20);
+    return () => window.clearTimeout(timer);
+  }, [isZoomOpen]);
+
+  const closeZoom = useCallback(() => {
+    setIsZoomOpen(false);
+    window.requestAnimationFrame(() => {
+      zoomButtonRef.current?.focus({ preventScroll: true });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!project) return;
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (isZoomOpen) {
+          event.preventDefault();
+          closeZoom();
+          return;
+        }
         onClose();
         return;
       }
@@ -135,11 +176,10 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
         return;
       }
 
-      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const container = isZoomOpen ? lightboxRef.current : dialogRef.current;
+      if (event.key !== 'Tab' || !container) return;
 
-      const focusable = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      );
+      const focusable = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
       if (focusable.length === 0) return;
 
       const first = focusable[0];
@@ -147,28 +187,22 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
       const active = document.activeElement;
 
       if (event.shiftKey) {
-        if (active === first || !dialogRef.current.contains(active)) {
+        if (active === first || !container.contains(active)) {
           event.preventDefault();
           last.focus();
         }
-      } else if (active === last || !dialogRef.current.contains(active)) {
+      } else if (active === last || !container.contains(active)) {
         event.preventDefault();
         first.focus();
       }
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      window.clearTimeout(focusTimer);
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
-      previousFocusRef.current?.focus({ preventScroll: true });
-      previousFocusRef.current = null;
     };
-  }, [project, onClose, hasGallery, mediaItems.length]);
+  }, [project, onClose, hasGallery, mediaItems.length, isZoomOpen, closeZoom]);
 
   const handleCopyLink = async () => {
     if (!project) return;
@@ -223,9 +257,14 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             <div className="px-5 sm:px-7 py-4 sm:py-5 border-b border-outline-variant/30 dark:border-white/10 flex items-start justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className="font-mono text-[11px] font-medium text-primary dark:text-[#bcc2ff] bg-primary-fixed/65 dark:bg-[#3b4cca]/25 px-2.5 py-0.5 rounded-full">
-                    {project.category}
-                  </span>
+                  {project.categories.map((category) => (
+                    <span
+                      key={category}
+                      className="font-mono text-[11px] font-medium text-primary dark:text-[#bcc2ff] bg-primary-fixed/65 dark:bg-[#3b4cca]/25 px-2.5 py-0.5 rounded-full"
+                    >
+                      {t.filters[category]}
+                    </span>
+                  ))}
                   <span className="font-mono text-[12px] text-on-surface-variant dark:text-[#c2c2d1]">
                     {project.year}
                   </span>
@@ -304,6 +343,17 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                         className="w-full h-full object-cover object-top"
                       />
                     </AnimatePresence>
+                    <button
+                      ref={zoomButtonRef}
+                      type="button"
+                      onClick={() => setIsZoomOpen(true)}
+                      aria-label={t.modal.openZoomAria}
+                      className="absolute inset-0 w-full h-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary dark:focus-visible:outline-[#bcc2ff]"
+                    >
+                      <span className="absolute top-2 right-2 w-8 h-8 rounded-full bg-surface-container-lowest/90 dark:bg-[#1e1e24]/90 border border-outline-variant/45 dark:border-white/10 text-on-surface-variant dark:text-[#c2c2d1] flex items-center justify-center">
+                        <Maximize2 className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                    </button>
                   </div>
 
                   {hasGallery && (
@@ -376,6 +426,29 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 </div>
               )}
 
+              {project.metrics && project.metrics.length > 0 && (
+                <div>
+                  <h3 className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-on-surface-variant dark:text-[#c2c2d1] mb-2.5">
+                    {t.modal.metricsTitle}
+                  </h3>
+                  <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {project.metrics.map((metric, index) => (
+                      <div
+                        key={index}
+                        className="bg-surface-container-low/80 dark:bg-white/[0.04] border border-outline-variant/30 dark:border-white/10 rounded-xl px-3.5 py-3"
+                      >
+                        <dd className="font-display text-xl font-bold tracking-[-0.01em] text-primary dark:text-[#bcc2ff] leading-tight">
+                          {resolveText(metric.value, lang)}
+                        </dd>
+                        <dt className="text-[12px] leading-snug text-on-surface-variant dark:text-[#c2c2d1] mt-1">
+                          {resolveText(metric.label, lang)}
+                        </dt>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+
               {/* Stack */}
               <div>
                 <h3 className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-on-surface-variant dark:text-[#c2c2d1] mb-2.5">
@@ -444,6 +517,10 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
 
                   {project.architectureDiagram === 'spendwise' && (
                     <SpendWiseArchitectureDiagram />
+                  )}
+
+                  {project.architectureDiagram === 'osint-threat-monitor' && (
+                    <TfiArchitectureDiagram />
                   )}
 
                   {project.architecture && project.architecture.length > 0 && (
@@ -525,6 +602,67 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
               </button>
             </div>
           </m.div>
+
+          {isZoomOpen && activeMedia && (
+            <div
+              ref={lightboxRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={resolveText(activeMedia.label, lang)}
+              className="fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4 sm:p-8 cursor-zoom-out"
+              onClick={(event) => {
+                event.stopPropagation();
+                closeZoom();
+              }}
+            >
+              <img
+                src={activeMedia.src}
+                alt={resolveText(activeMedia.alt, lang)}
+                onClick={(event) => event.stopPropagation()}
+                className="max-h-[90vh] max-w-[95vw] object-contain rounded-lg shadow-2xl cursor-default"
+              />
+
+              <button
+                ref={lightboxCloseRef}
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  closeZoom();
+                }}
+                aria-label={t.modal.closeZoomAria}
+                className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+
+              {hasGallery && (
+                <>
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handlePrevSlide();
+                    }}
+                    aria-label={t.modal.prevSlideAria}
+                    className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  >
+                    <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleNextSlide();
+                    }}
+                    aria-label={t.modal.nextSlideAria}
+                    className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  >
+                    <ChevronRight className="w-5 h-5" aria-hidden="true" />
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </m.div>
       )}
     </AnimatePresence>

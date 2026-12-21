@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { FolderOpen } from 'lucide-react';
-import { usePreferences } from '../context/PreferencesContext';
+import { PAGE_TITLES, usePreferences } from '../context/PreferencesContext';
 import { CONTENT } from '../data/content';
 import {
   PROJECT_FILTERS,
@@ -30,6 +30,12 @@ export function ProjectsSection() {
     if (typeof window === 'undefined') return null;
     return findProjectById(getProjectIdFromSearch(window.location.search));
   });
+
+  useEffect(() => {
+    document.title = selectedProject
+      ? `${selectedProject.title} — Enzo Severino`
+      : PAGE_TITLES[lang];
+  }, [selectedProject, lang]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -61,9 +67,7 @@ export function ProjectsSection() {
   const filteredProjects =
     activeFilter === 'Todos'
       ? PROJECTS
-      : PROJECTS.filter((project) => project.category === activeFilter);
-
-  const isSingleResult = filteredProjects.length === 1;
+      : PROJECTS.filter((project) => project.categories.includes(activeFilter));
 
   return (
     <section
@@ -88,6 +92,10 @@ export function ProjectsSection() {
         >
           {PROJECT_FILTERS.map((filter) => {
             const isActive = activeFilter === filter;
+            const count =
+              filter === 'Todos'
+                ? PROJECTS.length
+                : PROJECTS.filter((project) => project.categories.includes(filter)).length;
             return (
               <button
                 key={filter}
@@ -101,13 +109,14 @@ export function ProjectsSection() {
                 }`}
               >
                 {t.filters[filter]}
+                <span className="ml-1.5 opacity-60 tabular-nums">({count})</span>
               </button>
             );
           })}
         </div>
       </Reveal>
 
-      {/* Layout Featured horizontal cuando hay 1 solo proyecto; Grilla 2x2 cuando hay 2+ */}
+      {/* Layout horizontal full-width, apilado verticalmente */}
       <Reveal delay={0.08}>
         <AnimatePresence mode="wait">
           <m.div
@@ -118,16 +127,13 @@ export function ProjectsSection() {
             transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
           >
             {filteredProjects.length > 0 ? (
-              <div
-                className={
-                  isSingleResult ? 'grid grid-cols-1' : 'grid grid-cols-1 md:grid-cols-2 gap-6'
-                }
-              >
-                {filteredProjects.map((project) => (
+              <div className="flex flex-col gap-6 sm:gap-8">
+                {filteredProjects.map((project, index) => (
                   <ProjectCard
                     key={project.id}
                     project={project}
-                    variant={isSingleResult ? 'featured' : 'grid'}
+                    variant="featured"
+                    priority={index === 0}
                     onSelect={handleSelectProject}
                   />
                 ))}

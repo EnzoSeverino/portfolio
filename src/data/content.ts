@@ -82,6 +82,9 @@ export interface SiteContent {
       galleryAria: string;
       prevSlideAria: string;
       nextSlideAria: string;
+      metricsTitle: string;
+      openZoomAria: string;
+      closeZoomAria: string;
     };
     empty: {
       titlePrefix: string;
@@ -211,11 +214,14 @@ export const CONTENT: Record<Language, SiteContent> = {
         galleryAria: 'Galería de capturas del proyecto',
         prevSlideAria: 'Captura anterior',
         nextSlideAria: 'Siguiente captura',
+        metricsTitle: 'Métricas clave',
+        openZoomAria: 'Ampliar imagen',
+        closeZoomAria: 'Cerrar vista ampliada',
       },
       empty: {
         titlePrefix: 'Próximamente en',
         description:
-          'Por ahora SpendWise es el proyecto publicado en el portfolio. Próximamente sumaré proyectos en esta categoría.',
+          'Todavía no hay proyectos publicados en esta categoría. Mientras tanto, podés explorar el resto del portfolio.',
         resetButton: 'Ver todos los proyectos',
       },
     },
@@ -376,11 +382,14 @@ export const CONTENT: Record<Language, SiteContent> = {
         galleryAria: 'Project screenshot gallery',
         prevSlideAria: 'Previous screenshot',
         nextSlideAria: 'Next screenshot',
+        metricsTitle: 'Key metrics',
+        openZoomAria: 'Enlarge image',
+        closeZoomAria: 'Close enlarged view',
       },
       empty: {
         titlePrefix: 'Coming soon in',
         description:
-          'SpendWise is currently the published project in this portfolio. More projects in this category will be added soon.',
+          'There are no published projects in this category yet. In the meantime, feel free to explore the rest of the portfolio.',
         resetButton: 'View all projects',
       },
     },
